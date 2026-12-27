@@ -1,0 +1,534 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-obsidian: #0B0D12;
+  --color-surface: #12151E;
+}
+
+:root {
+  color-scheme: dark;
+  --ambient-a: #3b2d6f;
+  --ambient-b: #1e3b4c;
+  --ambient-c: #2b234a;
+  --accent: #f4f1ea;
+  --luma-accent: #34d399;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 100dvh;
+  background-color: #0B0D12;
+  color: #f4f4f5;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prevent iOS/mobile auto-zoom on form controls */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* GPU-composited ambient drift (transform3d only — ZERO filter repaints!) */
+@keyframes lumaOrbitA {
+  0%, 100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 5%, 0) scale(1.1);
+  }
+}
+
+@keyframes lumaOrbitB {
+  0%, 100% {
+    transform: translate3d(4%, 2%, 0) scale(1.06);
+  }
+  50% {
+    transform: translate3d(-7%, -4%, 0) scale(0.96);
+  }
+}
+
+.animate-luma-a {
+  animation: lumaOrbitA 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-luma-b {
+  animation: lumaOrbitB 30s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes lumaAuroraDrift {
+  0%, 100% {
+    transform: translate3d(-8%, 4%, 0) rotate(-6deg) scale(1);
+    opacity: 0.34;
+  }
+  50% {
+    transform: translate3d(8%, -5%, 0) rotate(6deg) scale(1.08);
+    opacity: 0.48;
+  }
+}
+
+.animate-luma-aurora {
+  animation: lumaAuroraDrift 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Shimmer glass skeleton loader (GPU transform only) */
+@keyframes lumaShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.luma-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.luma-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 48%,
+    rgba(255, 255, 255, 0.04) 60%,
+    transparent 100%
+  );
+  animation: lumaShimmer 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+/* Gentle floating icon for animated empty states */
+@keyframes lumaFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-luma-float {
+  animation: lumaFloat 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Micro-spring hover elevation & inner border glow (strictly GPU transform + border) */
+.luma-hover-lift {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+  will-change: transform;
+}
+
+@media (hover: hover) {
+  .luma-hover-lift:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+}
+
+.luma-eq-paused {
+  animation-play-state: paused !important;
+  transform: scaleY(0.28) !important;
+  opacity: 0.65;
+}
+
+/* Smooth GPU view enter transition */
+@keyframes lumaViewIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-view-in {
+  animation: lumaViewIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Spring slide-up sheet for mobile Now Playing */
+@keyframes lumaSheetUp {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-sheet-up {
+  animation: lumaSheetUp 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes lumaGlowPulse {
+  0%, 100% {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.animate-luma-glow {
+  animation: lumaGlowPulse 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes lumaLogoBreathe {
+  0%, 100% {
+    transform: scale(0.96);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.animate-logo-breathe {
+  animation: lumaLogoBreathe 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes lumaSplashLogoIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateZ(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateZ(0);
+  }
+}
+
+.animate-splash-logo-in {
+  animation: lumaSplashLogoIn 500ms ease-out both;
+  will-change: transform, opacity;
+}
+
+@keyframes lumaEqBar {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar-1 {
+  animation: lumaEqBar 0.72s ease-in-out infinite;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+.animate-eq-bar-2 {
+  animation: lumaEqBar 0.58s ease-in-out 0.14s infinite;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+.animate-eq-bar-3 {
+  animation: lumaEqBar 0.82s ease-in-out 0.28s infinite;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+@keyframes lumaHeartPop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.32);
+  }
+  65% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-heart-pop {
+  animation: lumaHeartPop 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@keyframes lumaModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: lumaModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.luma-press {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, background-color 160ms ease;
+}
+
+.luma-press:active {
+  transform: scale(0.97);
+}
+
+@keyframes lumaSnowFall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(14px, 52dvh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 105dvh, 0);
+  }
+}
+
+.animate-luma-snow {
+  animation-name: lumaSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-luma-a,
+  .animate-luma-b,
+  .animate-view-in,
+  .animate-sheet-up,
+  .animate-luma-glow,
+  .animate-logo-breathe,
+  .animate-splash-logo-in,
+  .animate-eq-bar-1,
+  .animate-eq-bar-2,
+  .animate-eq-bar-3,
+  .animate-heart-pop,
+  .animate-modal-in,
+  .animate-luma-snow,
+  .animate-luma-aurora,
+  .animate-luma-float,
+  .luma-skeleton::after {
+    animation: none;
+  }
+  .luma-hover-lift:hover {
+    transform: none;
+  }
+}
+
+/* macOS / veriOS Translucent Frosted Glass Surfaces */
+.glass-panel {
+  background: rgba(18, 21, 30, 0.72);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 50px rgba(0, 0, 0, 0.32);
+}
+
+/* Lightweight row/card surface (NO nested heavy backdrop-blur inside scroll lists!) */
+.glass-card {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-subtle {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.glass-pill {
+  background: rgba(14, 17, 25, 0.8);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 20px 60px rgba(0, 0, 0, 0.48);
+}
+
+/* Custom slim scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Smooth range sliders for scrubber, volume, and EQ */
+input[type="range"].luma-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].luma-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+input[type="range"].luma-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 9999px;
+  background: #f5f3ee;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].luma-range:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+input[type="range"].luma-range::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+input[type="range"].luma-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 9999px;
+  background: #f5f3ee;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Custom glowing progress-filled scrubber overlay */
+.luma-scrubber-input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.luma-scrubber-input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.luma-scrubber-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.luma-scrubber-input::-moz-range-track {
+  height: 100%;
+  background: transparent;
+}
+
+.luma-scrubber-input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  border: none;
+  cursor: pointer;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes lumaEqBounce {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.luma-eq-bar {
+  width: 2.5px;
+  height: 11px;
+  border-radius: 9999px;
+  transform-origin: bottom center;
+  animation: lumaEqBounce 900ms ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes lumaRingGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--luma-accent) 45%, transparent),
+      0 0 10px color-mix(in srgb, var(--luma-accent) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--luma-accent) 18%, transparent),
+      0 0 16px color-mix(in srgb, var(--luma-accent) 55%, transparent);
+  }
+}
+
+.luma-avatar-ring-live {
+  background: linear-gradient(135deg, var(--luma-accent), color-mix(in srgb, var(--luma-accent) 40%, #ffffff));
+  animation: lumaRingGlow 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luma-avatar-ring-live {
+    animation: none;
+  }
+}

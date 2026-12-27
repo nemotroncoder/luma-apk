@@ -1,0 +1,6 @@
+{
+  "name": "Luma",
+  "description": "High-performance glassmorphism music streaming web app with smart waterfall search, synced lyrics, Web Audio equalizer, offline caching, and real-time Jam sessions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
