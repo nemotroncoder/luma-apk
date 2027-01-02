@@ -164,8 +164,50 @@ async function tryCobaltAudioExtractWithLogs(
 
 export interface OfflineCascadeResult {
   bytes: number;
-  stage: 'direct-jiosaavn' | 'rematch-jiosaavn' | 'cobalt' | 'piped-invidious';
+  stage: 'direct-jiosaavn' | 'rematch-jiosaavn' | 'tauri-native' | 'cobalt' | 'piped-invidious';
   queuedForRetry?: false;
+}
+
+interface TauriInternalsLike {
+  invoke?: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+}
+
+/**
+ * Stage 2.5 (Tauri v2 Desktop only): Invokes native Rust `download_youtube_audio` command,
+ * bypassing WebView CORS & `googlevideo.com` 403/header restrictions without any external server.
+ */
+async function tryTauriNativeYouTubeDownload(
+  videoId: string,
+  track: Track,
+  quality: DownloadQuality
+): Promise<OfflineCascadeResult | null> {
+  if (typeof window === 'undefined') return null;
+  const tauri = (window as Window & { __TAURI_INTERNALS__?: TauriInternalsLike }).__TAURI_INTERNALS__;
+  if (typeof tauri?.invoke !== 'function') return null;
+  try {
+    const res = await tauri.invoke<{
+      ok?: boolean;
+      mime_type?: string;
+      bytes?: number[];
+      method?: string;
+      error?: string | null;
+    }>('download_youtube_audio', { videoId });
+    if (res?.ok && Array.isArray(res.bytes) && res.bytes.length >= 10_000) {
+      const blob = new Blob([new Uint8Array(res.bytes)], { type: res.mime_type || 'audio/mp4' });
+      await saveOfflineTrack(track, blob, undefined, { pinned: true, quality });
+      removePendingDownload(track.id);
+      console.info(
+        `[Offline] Stage 2.5 (Tauri native / ${res.method || 'rust'}): ok (${blob.size} bytes)`
+      );
+      return { bytes: blob.size, stage: 'tauri-native' };
+    }
+    if (res?.error) {
+      console.warn(`[Offline] Stage 2.5 (Tauri native): ${res.error}`);
+    }
+  } catch (err) {
+    console.warn(`[Offline] Stage 2.5 (Tauri native): ${classifyFetchError(err)}`);
+  }
+  return null;
 }
 
 export interface OfflineCascadeQueued {
@@ -267,6 +309,12 @@ export async function downloadTrackWithCascade(
 
   const videoId =
     track.youtubeId || (track.id.startsWith('yt_') ? track.id.slice(3) : undefined);
+
+  // Stage 2.5 (Tauri v2 Desktop): Native Rust download_youtube_audio (bypasses WebView CORS & 403)
+  if (videoId) {
+    const tauriRes = await tryTauriNativeYouTubeDownload(videoId, track, quality);
+    if (tauriRes) return tauriRes;
+  }
 
   // Stage 3: Cobalt-compatible public extractor (audioOnly: true)
   if (videoId) {

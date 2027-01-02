@@ -1,10 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "enables the default permissions",
+  "description": "enables the default permissions and remote Luma webview IPC",
   "windows": [
     "main"
   ],
+  "remote": {
+    "urls": [
+      "https://lumapp.ai.studio",
+      "https://lumapp.ai.studio/*"
+    ]
+  },
   "permissions": [
     "core:default"
   ]
