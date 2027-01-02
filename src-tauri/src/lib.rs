@@ -454,7 +454,7 @@ fn is_valid_video_id(id: &str) -> bool {
 
 fn mime_for_ext(ext: &str) -> &'static str {
   match ext {
-    "m4a" => "audio/mp4",
+    "m4a" | "mp4" => "audio/mp4",
     "mp3" => "audio/mpeg",
     "webm" => "audio/webm",
     "opus" => "audio/opus",
@@ -472,28 +472,81 @@ fn offline_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
   Ok(dir)
 }
 
+fn find_yt_dlp_candidates() -> (Vec<PathBuf>, Option<PathBuf>) {
+  let mut candidates = vec![PathBuf::from("yt-dlp")];
+  let winget_links = std::env::var_os("LOCALAPPDATA")
+    .map(|d| PathBuf::from(d).join("Microsoft").join("WinGet").join("Links"));
+  if let Some(ref links_dir) = winget_links {
+    let winget_bin = links_dir.join("yt-dlp.exe");
+    if winget_bin.exists() {
+      candidates.push(winget_bin);
+    }
+  }
+  (candidates, winget_links)
+}
+
 fn try_yt_dlp(video_id: &str, dir: &PathBuf) -> Option<(PathBuf, String)> {
   let output_tpl = dir.join(format!("{video_id}.%(ext)s"));
-  let status = Command::new("yt-dlp")
-    .args([
-      "-f",
-      "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio",
-      "--no-playlist",
-      "--no-warnings",
-      "--max-filesize",
-      "45m",
-      "-o",
-    ])
-    .arg(output_tpl)
-    .arg(format!("https://www.youtube.com/watch?v={video_id}"))
-    .status()
-    .ok()?;
+  let url = format!("https://www.youtube.com/watch?v={video_id}");
+  let (candidates, winget_links) = find_yt_dlp_candidates();
 
-  if !status.success() {
+  // Ensure WinGet\Links is on PATH for child process so yt-dlp finds deno.exe & ffmpeg.exe
+  let augmented_path = winget_links.and_then(|links| {
+    let existing = std::env::var_os("PATH").unwrap_or_default();
+    let mut paths: Vec<PathBuf> = std::env::split_paths(&existing).collect();
+    if !paths.iter().any(|p| p == &links) {
+      paths.push(links);
+    }
+    std::env::join_paths(paths).ok()
+  });
+
+  let mut ran_ok = false;
+  for bin in candidates {
+    let mut cmd = Command::new(&bin);
+    cmd
+      .args([
+        "-f",
+        "234/233/bestaudio[protocol=m3u8_native]/bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio",
+        "--no-playlist",
+        "--no-warnings",
+        "--no-part",
+        "--max-filesize",
+        "45m",
+        "-o",
+      ])
+      .arg(&output_tpl)
+      .arg(&url);
+
+    if let Some(ref p) = augmented_path {
+      cmd.env("PATH", p);
+    }
+    #[cfg(target_os = "windows")]
+    {
+      use std::os::windows::process::CommandExt;
+      cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+
+    match cmd.status() {
+      Ok(status) if status.success() => {
+        ran_ok = true;
+        break;
+      }
+      Ok(_) => {
+        // Binary executed and exited non-zero; stop retrying fallback paths
+        break;
+      }
+      Err(_) => {
+        // Binary not found / failed to spawn; try next candidate (e.g., WinGet\Links\yt-dlp.exe)
+        continue;
+      }
+    }
+  }
+
+  if !ran_ok {
     return None;
   }
 
-  for ext in ["m4a", "webm", "opus", "mp3"] {
+  for ext in ["m4a", "mp4", "webm", "opus", "mp3"] {
     let p = dir.join(format!("{video_id}.{ext}"));
     if p.exists() {
       return Some((p, mime_for_ext(ext).to_string()));
@@ -524,7 +577,7 @@ async fn download_youtube_audio(
   let dir = offline_dir(&app)?;
 
   // 1. Return already-downloaded local file immediately
-  for ext in ["m4a", "webm", "opus", "mp3"] {
+  for ext in ["m4a", "mp4", "webm", "opus", "mp3"] {
     let existing = dir.join(format!("{clean_id}.{ext}"));
     if existing.exists() {
       if let Ok(bytes) = fs::read(&existing) {
